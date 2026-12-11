@@ -32,26 +32,32 @@ FROM public."Correspondence" c
 JOIN public."Senders" s ON c."Sender_id" = s."Sender_id"
 WHERE s."Phone" IS NULL OR TRIM(s."Phone") = '';
 
--- 4. Добавить в созданную таблицу всю корреспонденцию от отправителей, адреса которых содержат две улицы.
-INSERT INTO public."Correspondence_Report"
+-- 4. Добавить в созданную таблицу всю корреспонденцию от отправителей, адреса которых содержат две улицы (с защитой от дубликатов).
+INSERT INTO public."Correspondence_Report" 
 SELECT 
-    c."Track_number",
-    c."Correspondence_type_id",
-    c."Weight",
-    c."Length",
-    c."Width",
-    c."Height",
-    c."Stamps_amount",
-    s."Sender_id",
-    s."Last_name",
-    s."First_name",
-    s."Middle_name",
-    s."Address",
-    s."Passport_data",
-    s."Phone"
-FROM public."Correspondence" c
-JOIN public."Senders" s ON c."Sender_id" = s."Sender_id"
-WHERE s."Address" ~* '(ул\.|улица).*?(ул\.|улица)';
+    c."Track_number", 
+    c."Correspondence_type_id", 
+    c."Weight", 
+    c."Length", 
+    c."Width", 
+    c."Height", 
+    c."Stamps_amount", 
+    s."Sender_id", 
+    s."Last_name", 
+    s."First_name", 
+    s."Middle_name", 
+    s."Address", 
+    s."Passport_data", 
+    s."Phone" 
+FROM public."Correspondence" c 
+JOIN public."Senders" s ON c."Sender_id" = s."Sender_id" 
+WHERE s."Address" ~* '(ул\.|улица).*?(ул\.|улица)'
+  AND NOT EXISTS (
+      SELECT 1 
+      FROM public."Correspondence_Report" cr 
+      WHERE cr."Track_number" = c."Track_number"
+  );
+
 
 -- 5. В созданной таблице убрать все пробелы и спецсимволы из трек-номеров отправлений.
 UPDATE public."Correspondence_Report"
